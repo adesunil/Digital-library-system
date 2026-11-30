@@ -1,0 +1,184 @@
+{% extends "base.html" %}
+{% block title %}{{ book.title }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <nav aria-label="breadcrumb" class="mb-4">
+    <ol class="breadcrumb small">
+      <li class="breadcrumb-item"><a href="{{ url_for('main.index') }}">{{ t('nav_home') }}</a></li>
+      <li class="breadcrumb-item"><a href="{{ url_for('books.catalog') }}">{{ t('nav_books') }}</a></li>
+      <li class="breadcrumb-item active">{{ book.title }}</li>
+    </ol>
+  </nav>
+
+  <div class="library-card p-4 p-md-5 mb-5 reveal-up">
+    <div class="row g-4 align-items-start">
+      <div class="col-md-4 col-lg-3 text-center">
+        <div class="p-3 rounded-4" style="background: var(--cream-100);">
+          <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="img-fluid rounded-3 shadow" style="max-height: 340px;">
+        </div>
+      </div>
+
+      <div class="col-md-8 col-lg-9">
+        <div class="d-flex flex-wrap align-items-center gap-2 mb-2">
+          <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">{{ book.category.name }}</span>
+          <span class="book-status-pill position-static status-{{ book.availability_status }}">
+            {{ t('status_' ~ book.availability_status) }}
+          </span>
+          {% if book.is_for_exchange %}
+          <span class="badge bg-warning text-dark px-3 py-2"><i class="fa-solid fa-arrows-rotate me-1"></i>Available for Exchange</span>
+          {% endif %}
+        </div>
+
+        <h1 class="h2 mb-1">{{ book.title }}</h1>
+        <p class="lead text-muted mb-3">by <strong>{{ book.author }}</strong></p>
+        <p class="mb-4">{{ book.description or 'No description provided for this book.' }}</p>
+
+        <div class="row g-3 mb-4 small">
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>ISBN:</strong> {{ book.isbn or 'N/A' }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>Publisher:</strong> {{ book.publisher or 'N/A' }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>Year:</strong> {{ book.publication_year or 'N/A' }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>{{ t('lang_label') }}:</strong> {{ book.language }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>Condition:</strong> {{ book.condition }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>Donor / Owner:</strong> {{ book.donor_name }}</div>
+          </div>
+          <div class="col-sm-6 col-lg-4">
+            <div class="p-2 px-3 rounded bg-light"><strong>Copies Available:</strong> {{ book.available_copies }} / {{ book.total_copies }}</div>
+          </div>
+        </div>
+
+        <!-- Action Buttons -->
+        <div class="d-flex flex-wrap gap-2 align-items-center">
+          {% if current_user.is_authenticated %}
+            {% if book.is_available_to_borrow %}
+              {% if user_active_borrow %}
+                <span class="badge bg-info text-dark p-2">
+                  You have a {{ user_active_borrow.status }} borrow request for this book.
+                </span>
+              {% else %}
+                <form method="POST" action="{{ url_for('borrowing.request_borrow', book_id=book.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-emerald btn-animated">
+                    <i class="fa-solid fa-book-medical me-2"></i>{{ t('btn_borrow') }}
+                  </button>
+                </form>
+              {% endif %}
+            {% endif %}
+
+            {% if book.is_for_exchange and book.availability_status == 'available' and book.owner_id != current_user.id %}
+              <button type="button" class="btn btn-gold btn-animated" data-bs-toggle="modal" data-bs-target="#exchangeModal">
+                <i class="fa-solid fa-arrows-rotate me-2"></i>{{ t('btn_request_exchange') }}
+              </button>
+            {% endif %}
+
+            {% if current_user.is_staff or book.owner_id == current_user.id %}
+              <a href="{{ url_for('books.edit_book', book_id=book.id) }}" class="btn btn-outline-emerald">
+                <i class="fa-solid fa-pen-to-square me-1"></i>{{ t('btn_edit') }}
+              </a>
+              <form method="POST" action="{{ url_for('books.delete_book', book_id=book.id) }}" class="d-inline" onsubmit="return confirm('Delete this book permanently?');">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-outline-danger">
+                  <i class="fa-solid fa-trash me-1"></i>{{ t('btn_delete') }}
+                </button>
+              </form>
+            {% endif %}
+          {% else %}
+            <a href="{{ url_for('auth.login') }}" class="btn btn-emerald btn-animated">
+              <i class="fa-solid fa-right-to-bracket me-2"></i>Sign in to Borrow or Exchange
+            </a>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- Related Books -->
+  {% if related_books %}
+  <h4 class="mb-3 reveal-up">Similar Books in {{ book.category.name }}</h4>
+  <div class="row g-4">
+    {% for rel in related_books %}
+    <div class="col-sm-6 col-lg-3 reveal-up">
+      <div class="book-card-3d">
+        <div class="book-cover-wrap">
+          <img src="{{ url_for('static', filename=rel.cover_image) }}" alt="{{ rel.title }}" class="book-cover-img">
+        </div>
+        <div class="p-3 d-flex flex-column flex-grow-1">
+          <h6 class="fw-bold mb-1 text-truncate">{{ rel.title }}</h6>
+          <p class="small text-muted mb-3">{{ rel.author }}</p>
+          <a href="{{ url_for('books.detail', book_id=rel.id) }}" class="btn btn-sm btn-outline-emerald mt-auto w-100">{{ t('btn_view_details') }}</a>
+        </div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+  {% endif %}
+</div>
+
+<!-- Exchange Request Modal -->
+{% if current_user.is_authenticated and book.is_for_exchange and book.owner_id != current_user.id %}
+<div class="modal fade" id="exchangeModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title font-serif">{{ t('btn_request_exchange') }}</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('exchange.send_request', book_id=book.id) }}">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <p class="small text-muted">Propose a book exchange for <strong>{{ book.title }}</strong>.</p>
+          {% if user_exchange_books %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Select from your listed exchange books (optional)</label>
+            <select name="offered_book_id" class="form-select">
+              <option value="">-- Or enter book details below --</option>
+              {% for ub in user_exchange_books %}
+              <option value="{{ ub.id }}">{{ ub.title }} ({{ ub.author }})</option>
+              {% endfor %}
+            </select>
+          </div>
+          {% endif %}
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Book Title You Are Offering</label>
+            <input type="text" name="offered_book_title" class="form-control" placeholder="e.g. Sapiens: A Brief History of Humankind">
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-7">
+              <label class="form-label small fw-semibold">Author</label>
+              <input type="text" name="offered_book_author" class="form-control" placeholder="Author name">
+            </div>
+            <div class="col-5">
+              <label class="form-label small fw-semibold">Condition</label>
+              <select name="offered_book_condition" class="form-select">
+                <option value="Like New">Like New</option>
+                <option value="Good" selected>Good</option>
+                <option value="Fair">Fair</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Message to Owner</label>
+            <textarea name="message" class="form-control" rows="3" placeholder="Suggest a meetup spot or exchange duration..."></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ t('btn_cancel') }}</button>
+          <button type="submit" class="btn btn-gold btn-animated">{{ t('btn_submit') }}</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

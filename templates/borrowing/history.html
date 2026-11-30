@@ -1,0 +1,115 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_borrowing_history') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4 reveal-up">
+    <div>
+      <span class="text-uppercase small fw-bold text-success">Lending &amp; Returns</span>
+      <h2 class="mb-0">{{ t('nav_borrowing_history') }}</h2>
+    </div>
+    <a href="{{ url_for('books.catalog') }}" class="btn btn-emerald btn-animated">{{ t('btn_explore_books') }}</a>
+  </div>
+
+  <!-- Borrowings Table -->
+  <div class="library-card p-3 p-md-4 mb-4 reveal-up">
+    <h5 class="mb-3"><i class="fa-solid fa-book-reader me-2 text-success"></i>Borrow Requests &amp; Active Loans</h5>
+    {% if borrows %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase">
+            <th>Book</th>
+            {% if current_user.is_staff %}<th>Borrower</th>{% endif %}
+            <th>Borrow Date</th>
+            <th>Due Date</th>
+            <th>Status</th>
+            <th>Action</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for br in borrows %}
+          <tr>
+            <td>
+              <a href="{{ url_for('books.detail', book_id=br.book.id) }}" class="fw-bold text-decoration-none">{{ br.book.title }}</a>
+              <div class="small text-muted">{{ br.book.author }}</div>
+            </td>
+            {% if current_user.is_staff %}
+            <td class="small">{{ br.borrower.full_name }}</td>
+            {% endif %}
+            <td class="small text-muted">{{ br.borrow_date.strftime('%Y-%m-%d') if br.borrow_date else '—' }}</td>
+            <td class="small">
+              {% if br.due_date %}
+                <span class="{% if br.is_overdue %}text-danger fw-bold{% else %}text-muted{% endif %}">
+                  {{ br.due_date.strftime('%Y-%m-%d') }}
+                  {% if br.is_overdue %} ({{ br.overdue_days }}d overdue){% endif %}
+                </span>
+              {% else %}—{% endif %}
+            </td>
+            <td>
+              <span class="badge rounded-pill status-{{ br.status }} px-3 py-2">{{ t('status_' ~ br.status) }}</span>
+            </td>
+            <td>
+              {% if br.status in ('approved', 'overdue') and not br.return_record %}
+                <form method="POST" action="{{ url_for('borrowing.request_return', borrow_id=br.id) }}" class="d-inline">
+                  <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                  <button type="submit" class="btn btn-sm btn-gold">{{ t('btn_request_return') }}</button>
+                </form>
+              {% elif br.return_record %}
+                <span class="small text-muted">Return: {{ br.return_record.status|capitalize }}</span>
+              {% else %}
+                <span class="small text-muted">—</span>
+              {% endif %}
+            </td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No borrowing records found.</p>
+    {% endif %}
+  </div>
+
+  <!-- Returns History -->
+  <div class="library-card p-3 p-md-4 reveal-up">
+    <h5 class="mb-3"><i class="fa-solid fa-rotate-left me-2 text-warning"></i>Return History</h5>
+    {% if returns %}
+    <div class="table-responsive">
+      <table class="table align-middle mb-0">
+        <thead class="table-light">
+          <tr class="small text-uppercase">
+            <th>Book</th>
+            {% if current_user.is_staff %}<th>Borrower</th>{% endif %}
+            <th>Requested</th>
+            <th>Return Date</th>
+            <th>Overdue</th>
+            <th>Status</th>
+          </tr>
+        </thead>
+        <tbody>
+          {% for r in returns %}
+          <tr>
+            <td class="fw-semibold">{{ r.book.title }}</td>
+            {% if current_user.is_staff %}<td class="small">{{ r.borrower.full_name }}</td>{% endif %}
+            <td class="small text-muted">{{ r.return_request_date.strftime('%Y-%m-%d') }}</td>
+            <td class="small text-muted">{{ r.return_date.strftime('%Y-%m-%d') if r.return_date else 'Pending' }}</td>
+            <td class="small">
+              {% if r.is_overdue %}
+                <span class="text-danger fw-semibold">Yes ({{ r.overdue_days }}d)</span>
+              {% else %}
+                <span class="text-success">On Time</span>
+              {% endif %}
+            </td>
+            <td><span class="badge rounded-pill status-{{ r.status }} px-3 py-2">{{ t('status_' ~ r.status) }}</span></td>
+          </tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+    {% else %}
+    <p class="text-muted small mb-0">No return records yet.</p>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

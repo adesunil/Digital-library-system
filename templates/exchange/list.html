@@ -1,0 +1,191 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_exchange') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 reveal-up">
+    <div>
+      <span class="text-uppercase small fw-bold text-success">Peer-to-Peer Sharing</span>
+      <h2 class="mb-0">{{ t('nav_exchange') }}</h2>
+    </div>
+    <div class="d-flex gap-2">
+      {% if current_user.is_authenticated %}
+      <a href="{{ url_for('exchange.requests_list') }}" class="btn btn-outline-emerald">
+        <i class="fa-solid fa-repeat me-1"></i>{{ t('nav_exchange_requests') }}
+      </a>
+      <button type="button" class="btn btn-gold btn-animated" data-bs-toggle="modal" data-bs-target="#listBookModal">
+        <i class="fa-solid fa-plus me-1"></i>List Your Book
+      </button>
+      {% endif %}
+    </div>
+  </div>
+
+  <!-- Search Bar -->
+  <div class="library-card p-3 mb-4 reveal-up">
+    <form method="GET" action="{{ url_for('exchange.list_exchange') }}" class="d-flex gap-2">
+      <input type="text" name="q" value="{{ q }}" class="form-control" placeholder="Search books available for exchange...">
+      <button type="submit" class="btn btn-emerald px-4">{{ t('btn_search') }}</button>
+    </form>
+  </div>
+
+  <!-- Exchange Books Grid -->
+  <div class="row g-4">
+    {% if exchange_books %}
+      {% for book in exchange_books %}
+      <div class="col-sm-6 col-md-4 col-lg-3 reveal-up">
+        <div class="book-card-3d">
+          <div class="book-cover-wrap">
+            <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="book-cover-img">
+            <span class="book-status-pill status-available">Exchange</span>
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <span class="small text-success fw-semibold mb-1">{{ book.category.name }}</span>
+            <h6 class="fw-bold mb-1 text-truncate">{{ book.title }}</h6>
+            <p class="small text-muted mb-1">{{ book.author }}</p>
+            <p class="small text-muted mb-3">
+              <i class="fa-solid fa-user me-1"></i>Owner: {{ book.owner.full_name if book.owner else book.donor_name }}
+            </p>
+            <div class="mt-auto d-flex gap-2">
+              <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-sm btn-outline-emerald flex-grow-1">{{ t('btn_view_details') }}</a>
+              {% if current_user.is_authenticated and book.owner_id != current_user.id %}
+              <button type="button" class="btn btn-sm btn-gold" data-bs-toggle="modal" data-bs-target="#exModal{{ book.id }}">
+                Swap
+              </button>
+              {% endif %}
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {% if current_user.is_authenticated and book.owner_id != current_user.id %}
+      <!-- Per-book Exchange Modal -->
+      <div class="modal fade" id="exModal{{ book.id }}" tabindex="-1" aria-hidden="true">
+        <div class="modal-dialog modal-dialog-centered">
+          <div class="modal-content border-0 shadow-lg rounded-4">
+            <div class="modal-header border-0 pb-0">
+              <h5 class="modal-title font-serif">Exchange for "{{ book.title }}"</h5>
+              <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+            </div>
+            <form method="POST" action="{{ url_for('exchange.send_request', book_id=book.id) }}">
+              <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+              <div class="modal-body">
+                {% if user_books %}
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Choose one of your listed books</label>
+                  <select name="offered_book_id" class="form-select">
+                    <option value="">-- Or type a book below --</option>
+                    {% for ub in user_books %}
+                    <option value="{{ ub.id }}">{{ ub.title }} ({{ ub.author }})</option>
+                    {% endfor %}
+                  </select>
+                </div>
+                {% endif %}
+                <div class="mb-3">
+                  <label class="form-label small fw-semibold">Book Title You Offer</label>
+                  <input type="text" name="offered_book_title" class="form-control" placeholder="Enter book title">
+                </div>
+                <div class="row g-2 mb-3">
+                  <div class="col-7">
+                    <label class="form-label small fw-semibold">Author</label>
+                    <input type="text" name="offered_book_author" class="form-control">
+                  </div>
+                  <div class="col-5">
+                    <label class="form-label small fw-semibold">Condition</label>
+                    <select name="offered_book_condition" class="form-select">
+                      <option value="Like New">Like New</option>
+                      <option value="Good" selected>Good</option>
+                      <option value="Fair">Fair</option>
+                    </select>
+                  </div>
+                </div>
+                <div class="mb-2">
+                  <label class="form-label small fw-semibold">Message</label>
+                  <textarea name="message" class="form-control" rows="2" placeholder="Write a note to the owner..."></textarea>
+                </div>
+              </div>
+              <div class="modal-footer border-0 pt-0">
+                <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ t('btn_cancel') }}</button>
+                <button type="submit" class="btn btn-gold btn-animated">{{ t('btn_request_exchange') }}</button>
+              </div>
+            </form>
+          </div>
+        </div>
+      </div>
+      {% endif %}
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="library-card p-5 text-center text-muted">
+          <i class="fa-solid fa-arrows-rotate fs-1 mb-3 text-success"></i>
+          <p class="mb-0">No books are currently listed for exchange.</p>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+
+<!-- List Your Book for Exchange Modal -->
+{% if current_user.is_authenticated %}
+<div class="modal fade" id="listBookModal" tabindex="-1" aria-hidden="true">
+  <div class="modal-dialog modal-dialog-centered">
+    <div class="modal-content border-0 shadow-lg rounded-4">
+      <div class="modal-header border-0 pb-0">
+        <h5 class="modal-title font-serif">List a Book for Exchange</h5>
+        <button type="button" class="btn-close" data-bs-dismiss="modal" aria-label="Close"></button>
+      </div>
+      <form method="POST" action="{{ url_for('exchange.add_exchange_book') }}" enctype="multipart/form-data">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="modal-body">
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Book Title *</label>
+            <input type="text" name="title" class="form-control" required>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Author *</label>
+            <input type="text" name="author" class="form-control" required>
+          </div>
+          <div class="row g-2 mb-3">
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Category *</label>
+              <select name="category_id" class="form-select" required>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}">{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-6">
+              <label class="form-label small fw-semibold">Language</label>
+              <select name="language" class="form-select">
+                <option value="English">English</option>
+                <option value="Kannada">Kannada</option>
+                <option value="Hindi">Hindi</option>
+              </select>
+            </div>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Condition</label>
+            <select name="condition" class="form-select">
+              <option value="Like New">Like New</option>
+              <option value="Good" selected>Good</option>
+              <option value="Fair">Fair</option>
+            </select>
+          </div>
+          <div class="mb-3">
+            <label class="form-label small fw-semibold">Cover Image (optional)</label>
+            <input type="file" name="cover_image" class="form-control" accept="image/*">
+          </div>
+          <div class="mb-2">
+            <label class="form-label small fw-semibold">Description</label>
+            <textarea name="description" class="form-control" rows="2"></textarea>
+          </div>
+        </div>
+        <div class="modal-footer border-0 pt-0">
+          <button type="button" class="btn btn-light" data-bs-dismiss="modal">{{ t('btn_cancel') }}</button>
+          <button type="submit" class="btn btn-emerald btn-animated">Publish Listing</button>
+        </div>
+      </form>
+    </div>
+  </div>
+</div>
+{% endif %}
+{% endblock %}

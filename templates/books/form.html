@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% block title %}{% if book %}{{ t('btn_edit') }}{% else %}{{ t('btn_add_book') }}{% endif %} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-lg-8 reveal-up">
+      <div class="library-card p-4 p-md-5">
+        <h2 class="h3 mb-4">
+          <i class="fa-solid fa-book me-2 text-success"></i>
+          {% if book %}Edit Book: {{ book.title }}{% else %}{{ t('btn_add_book') }}{% endif %}
+        </h2>
+        <form method="POST" enctype="multipart/form-data">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Book Title *</label>
+              <input type="text" name="title" class="form-control" value="{{ book.title if book else '' }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Author Name *</label>
+              <input type="text" name="author" class="form-control" value="{{ book.author if book else '' }}" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">ISBN</label>
+              <input type="text" name="isbn" class="form-control" value="{{ book.isbn if book else '' }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Category *</label>
+              <select name="category_id" class="form-select" required>
+                {% for cat in categories %}
+                <option value="{{ cat.id }}" {% if book and book.category_id == cat.id %}selected{% endif %}>{{ cat.name }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ t('lang_label') }}</label>
+              <select name="language" class="form-select">
+                {% for lang in ['English', 'Kannada', 'Hindi', 'Other'] %}
+                <option value="{{ lang }}" {% if book and book.language == lang %}selected{% endif %}>{{ lang }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            <div class="col-md-5">
+              <label class="form-label small fw-semibold">Publisher</label>
+              <input type="text" name="publisher" class="form-control" value="{{ book.publisher if book else '' }}">
+            </div>
+            <div class="col-md-3">
+              <label class="form-label small fw-semibold">Publication Year</label>
+              <input type="number" name="publication_year" class="form-control" value="{{ book.publication_year if book and book.publication_year else '' }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Condition</label>
+              <select name="condition" class="form-select">
+                {% for cond in ['New', 'Like New', 'Good', 'Fair'] %}
+                <option value="{{ cond }}" {% if book and book.condition == cond %}selected{% endif %}>{{ cond }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% if current_user.is_staff %}
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Donor Name</label>
+              <input type="text" name="donor_name" class="form-control" value="{{ book.donor_name if book else current_user.full_name }}">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Total Copies</label>
+              <input type="number" name="total_copies" min="1" class="form-control" value="{{ book.total_copies if book else 1 }}">
+            </div>
+            {% if book %}
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Availability Status</label>
+              <select name="availability_status" class="form-select">
+                {% for st in ['available', 'borrowed', 'exchanged', 'unavailable'] %}
+                <option value="{{ st }}" {% if book.availability_status == st %}selected{% endif %}>{{ st|capitalize }}</option>
+                {% endfor %}
+              </select>
+            </div>
+            {% endif %}
+            {% endif %}
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Book Cover Image (PNG, JPG, WEBP, GIF)</label>
+              <input type="file" name="cover_image" class="form-control" accept="image/*">
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Description</label>
+              <textarea name="description" class="form-control" rows="4">{{ book.description if book else '' }}</textarea>
+            </div>
+            {% if current_user.is_staff %}
+            <div class="col-12 d-flex gap-4">
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_featured" id="isFeatured" {% if book and book.is_featured %}checked{% endif %}>
+                <label class="form-check-label small fw-semibold" for="isFeatured">Feature on Home Page</label>
+              </div>
+              {% if not book %}
+              <div class="form-check">
+                <input class="form-check-input" type="checkbox" name="is_for_exchange" id="isExchange">
+                <label class="form-check-label small fw-semibold" for="isExchange">List for Community Exchange</label>
+              </div>
+              {% endif %}
+            </div>
+            {% endif %}
+          </div>
+          <div class="d-flex gap-2 mt-4">
+            <button type="submit" class="btn btn-emerald btn-animated px-4">{{ t('btn_save') }}</button>
+            <a href="{{ url_for('books.catalog') }}" class="btn btn-light">{{ t('btn_cancel') }}</a>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

@@ -1,0 +1,59 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth_register_title') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-8 col-lg-6 reveal-up">
+      <div class="library-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="category-icon-box mx-auto mb-3" style="background: linear-gradient(135deg, var(--emerald-800), var(--emerald-950));">
+            <i class="fa-solid fa-user-plus text-warning"></i>
+          </div>
+          <h2 class="h3 mb-1">{{ t('auth_register_title') }}</h2>
+          <p class="small text-muted">Join as a community member or student to borrow, donate, and exchange books.</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.register') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ t('auth_full_name') }} *</label>
+              <input type="text" name="full_name" class="form-control" required placeholder="e.g. Aarav Nair">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ t('auth_username') }} *</label>
+              <input type="text" name="username" class="form-control" required placeholder="e.g. aarav_n">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ t('auth_email') }} *</label>
+              <input type="email" name="email" class="form-control" required placeholder="aarav@school.edu">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">Phone</label>
+              <input type="text" name="phone" class="form-control" placeholder="+91 98765 43210">
+            </div>
+            <div class="col-12">
+              <label class="form-label fw-semibold small">School / Community Institution</label>
+              <input type="text" name="institution" class="form-control" placeholder="e.g. Vidya Mandir High School">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ t('auth_password') }} *</label>
+              <input type="password" name="password" class="form-control" required minlength="6" placeholder="Min. 6 characters">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label fw-semibold small">{{ t('auth_confirm_password') }} *</label>
+              <input type="password" name="confirm_password" class="form-control" required minlength="6">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-gold btn-animated w-100 py-2 mt-4">{{ t('nav_register') }}</button>
+        </form>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+          Already registered? <a href="{{ url_for('auth.login') }}" class="fw-semibold">{{ t('nav_login') }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

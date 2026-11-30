@@ -1,0 +1,12 @@
+{% extends "base.html" %}
+{% block title %}403 Forbidden - {{ t('short_title') }}{% endblock %}
+{% block content %}
+<div class="container py-5 text-center">
+  <div class="library-card p-5 mx-auto" style="max-width: 520px;">
+    <h1 class="display-3 text-danger fw-bold">403</h1>
+    <h4 class="mb-3">Access Restricted</h4>
+    <p class="text-muted small mb-4">You do not have permission to view this page.</p>
+    <a href="{{ url_for('main.index') }}" class="btn btn-emerald">{{ t('nav_home') }}</a>
+  </div>
+</div>
+{% endblock %}

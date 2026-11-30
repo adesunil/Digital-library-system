@@ -1,0 +1,123 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_books') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 reveal-up">
+    <div>
+      <span class="text-uppercase small fw-bold text-success">Library Catalog</span>
+      <h2 class="mb-0">{{ t('nav_books') }}</h2>
+    </div>
+    {% if current_user.is_authenticated and current_user.is_staff %}
+    <a href="{{ url_for('books.add_book') }}" class="btn btn-gold btn-animated">
+      <i class="fa-solid fa-plus me-2"></i>{{ t('btn_add_book') }}
+    </a>
+    {% endif %}
+  </div>
+
+  <!-- Search & Filters -->
+  <div class="library-card p-3 p-md-4 mb-4 reveal-up">
+    <form id="catalog-filter-form" method="GET" action="{{ url_for('books.catalog') }}" class="row g-3 align-items-end">
+      <div class="col-md-4">
+        <label class="form-label small fw-semibold">{{ t('btn_search') }}</label>
+        <input type="text" name="q" value="{{ filters.q }}" class="form-control" placeholder="{{ t('search_placeholder') }}">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">Category</label>
+        <select name="category" class="form-select">
+          <option value="">All Categories</option>
+          {% for cat in categories %}
+          <option value="{{ cat.slug }}" {% if filters.category == cat.slug %}selected{% endif %}>{{ cat.name }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">{{ t('lang_label') }}</label>
+        <select name="language" class="form-select">
+          <option value="">All Languages</option>
+          {% for lang in languages %}
+          <option value="{{ lang }}" {% if filters.language == lang %}selected{% endif %}>{{ lang }}</option>
+          {% endfor %}
+        </select>
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">Author</label>
+        <input type="text" name="author" value="{{ filters.author }}" class="form-control" placeholder="Author name">
+      </div>
+      <div class="col-6 col-md-2">
+        <label class="form-label small fw-semibold">Availability</label>
+        <select name="availability" class="form-select">
+          <option value="">All</option>
+          <option value="available" {% if filters.availability == 'available' %}selected{% endif %}>{{ t('status_available') }}</option>
+          <option value="borrowed" {% if filters.availability == 'borrowed' %}selected{% endif %}>{{ t('status_borrowed') }}</option>
+          <option value="exchange" {% if filters.availability == 'exchange' %}selected{% endif %}>{{ t('nav_exchange') }}</option>
+        </select>
+      </div>
+      <div class="col-12 d-flex gap-2 justify-content-end">
+        <a href="{{ url_for('books.catalog') }}" class="btn btn-sm btn-outline-secondary">Reset</a>
+        <button type="submit" class="btn btn-sm btn-emerald btn-animated px-4">
+          <i class="fa-solid fa-filter me-1"></i>Apply Filters
+        </button>
+      </div>
+    </form>
+  </div>
+
+  <!-- Skeleton Loader Grid (shown during filter submit) -->
+  <div id="book-skeleton-grid" class="row g-4 d-none">
+    {% for _ in range(4) %}
+    <div class="col-sm-6 col-md-4 col-lg-3">
+      <div class="library-card p-3">
+        <div class="skeleton-shimmer mb-3" style="height: 215px;"></div>
+        <div class="skeleton-shimmer mb-2" style="height: 18px; width: 70%;"></div>
+        <div class="skeleton-shimmer mb-3" style="height: 14px; width: 50%;"></div>
+        <div class="skeleton-shimmer" style="height: 34px;"></div>
+      </div>
+    </div>
+    {% endfor %}
+  </div>
+
+  <!-- Book Grid -->
+  <div id="book-catalog-grid" class="row g-4">
+    {% if books %}
+      {% for book in books %}
+      <div class="col-sm-6 col-md-4 col-lg-3 reveal-up">
+        <div class="book-card-3d">
+          <div class="book-cover-wrap">
+            <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="book-cover-img">
+            <span class="book-status-pill status-{{ book.availability_status }}">
+              {{ t('status_' ~ book.availability_status) }}
+            </span>
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="small text-success fw-semibold text-truncate">{{ book.category.name }}</span>
+              {% if book.is_for_exchange %}
+              <span class="badge bg-warning text-dark" style="font-size: 0.68rem;">Exchange</span>
+              {% endif %}
+            </div>
+            <h6 class="fw-bold mb-1 text-truncate">{{ book.title }}</h6>
+            <p class="small text-muted mb-2">{{ book.author }}</p>
+            <div class="small text-muted mb-3">
+              <span><i class="fa-solid fa-language me-1"></i>{{ book.language }}</span>
+              {% if book.publication_year %} &bull; {{ book.publication_year }}{% endif %}
+            </div>
+            <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-sm btn-emerald mt-auto w-100">
+              {{ t('btn_view_details') }}
+            </a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    {% else %}
+      <div class="col-12">
+        <div class="library-card p-5 text-center text-muted">
+          <i class="fa-solid fa-book-open-reader fs-1 mb-3 text-success"></i>
+          <h5>No books matched your filters</h5>
+          <p class="small mb-3">Try adjusting your search keywords or clearing filters.</p>
+          <a href="{{ url_for('books.catalog') }}" class="btn btn-outline-emerald btn-sm">Show All Books</a>
+        </div>
+      </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

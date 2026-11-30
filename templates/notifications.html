@@ -1,0 +1,46 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_notifications') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex justify-content-between align-items-center mb-4 reveal-up">
+    <h2 class="mb-0"><i class="fa-solid fa-bell text-warning me-2"></i>{{ t('nav_notifications') }}</h2>
+    {% if notifications %}
+    <form method="POST" action="{{ url_for('main.mark_all_notifications_read') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-sm btn-outline-emerald">Mark all as read</button>
+    </form>
+    {% endif %}
+  </div>
+
+  <div class="library-card p-3 p-md-4 reveal-up">
+    {% if notifications %}
+    <div class="list-group list-group-flush">
+      {% for n in notifications %}
+      <div class="list-group-item py-3 d-flex justify-content-between align-items-start gap-3 {% if not n.is_read %}bg-success bg-opacity-10 rounded mb-2{% endif %}">
+        <div>
+          <div class="d-flex align-items-center gap-2 mb-1">
+            <span class="fw-bold">{{ n.title }}</span>
+            {% if not n.is_read %}
+            <span class="badge bg-success">New</span>
+            {% endif %}
+          </div>
+          <p class="small text-muted mb-1">{{ n.message }}</p>
+          <small class="text-muted">{{ n.created_at.strftime('%Y-%m-%d %H:%M') }}</small>
+        </div>
+        <form method="POST" action="{{ url_for('main.mark_notification_read', notif_id=n.id) }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <button type="submit" class="btn btn-sm btn-emerald">Open</button>
+        </form>
+      </div>
+      {% endfor %}
+    </div>
+    {% else %}
+    <div class="text-center py-5 text-muted">
+      <i class="fa-regular fa-bell-slash fs-1 mb-3"></i>
+      <p class="mb-0">No notifications yet.</p>
+    </div>
+    {% endif %}
+  </div>
+</div>
+{% endblock %}

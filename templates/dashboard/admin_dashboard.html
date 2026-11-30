@@ -1,0 +1,320 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dash_admin_title') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 reveal-up">
+    <div>
+      <span class="text-uppercase small fw-bold text-success">Management &amp; Analytics</span>
+      <h2 class="mb-0">{{ t('dash_admin_title') }}</h2>
+    </div>
+    <a href="{{ url_for('books.add_book') }}" class="btn btn-gold btn-animated">
+      <i class="fa-solid fa-plus me-2"></i>{{ t('btn_add_book') }}
+    </a>
+  </div>
+
+  <!-- Summary Metrics -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Users</div><div class="stat-number" data-counter="{{ stats.total_users }}">0</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Total Books</div><div class="stat-number" data-counter="{{ stats.total_books }}">0</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Donations</div><div class="stat-number" data-counter="{{ stats.total_donations }}">0</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Active Borrows</div><div class="stat-number" data-counter="{{ stats.active_borrowings }}">0</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Pending Returns</div><div class="stat-number" data-counter="{{ stats.pending_returns }}">0</div></div>
+    </div>
+    <div class="col-6 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Pending Donations</div><div class="stat-number" data-counter="{{ stats.pending_donations }}">0</div></div>
+    </div>
+    <div class="col-12 col-md-4 col-xl reveal-up">
+      <div class="stat-card"><div class="small text-muted">Pending Exchanges</div><div class="stat-number" data-counter="{{ stats.pending_exchanges }}">0</div></div>
+    </div>
+  </div>
+
+  <!-- Reports & Analytics Charts -->
+  <div class="row g-4 mb-4">
+    <div class="col-lg-5 reveal-up">
+      <div class="library-card p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-column me-2 text-success"></i>Books by Category</h6>
+        <canvas id="categoryChart" height="220"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-3 reveal-up">
+      <div class="library-card p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-pie me-2 text-warning"></i>Availability</h6>
+        <canvas id="statusChart" height="220"></canvas>
+      </div>
+    </div>
+    <div class="col-lg-4 reveal-up">
+      <div class="library-card p-4 h-100">
+        <h6 class="fw-bold mb-3"><i class="fa-solid fa-chart-line me-2 text-success"></i>Library Activity</h6>
+        <canvas id="workflowChart" height="220"></canvas>
+      </div>
+    </div>
+  </div>
+
+  <!-- Management Tabs -->
+  <div class="library-card p-3 p-md-4 reveal-up">
+    <ul class="nav nav-pills mb-4 gap-2" id="adminTabs" role="tablist">
+      <li class="nav-item"><button class="nav-link active" data-bs-toggle="pill" data-bs-target="#tab-donations" type="button">Donations ({{ pending_donations|length }})</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-borrows" type="button">Borrowings ({{ pending_borrows|length }})</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-returns" type="button">Returns ({{ pending_returns|length }})</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-exchanges" type="button">Exchanges</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-books" type="button">Books</button></li>
+      <li class="nav-item"><button class="nav-link" data-bs-toggle="pill" data-bs-target="#tab-users" type="button">Users</button></li>
+    </ul>
+
+    <div class="tab-content">
+      <!-- Pending Donations -->
+      <div class="tab-pane fade show active" id="tab-donations">
+        {% if pending_donations %}
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Book</th><th>Donor</th><th>Notes</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for d in pending_donations %}
+              <tr>
+                <td><strong>{{ d.book.title }}</strong><br><span class="text-muted">{{ d.book.author }}</span></td>
+                <td>{{ d.donor_name }}<br><span class="text-muted">{{ d.organization_name or d.donor_email }}</span></td>
+                <td>{{ d.notes or '—' }}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <form method="POST" action="{{ url_for('donations.review_donation', donation_id=d.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="approve">
+                      <button type="submit" class="btn btn-sm btn-emerald">{{ t('btn_approve') }}</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('donations.review_donation', donation_id=d.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="reject">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{{ t('btn_reject') }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No pending donation approvals.</p>
+        {% endif %}
+      </div>
+
+      <!-- Pending Borrows -->
+      <div class="tab-pane fade" id="tab-borrows">
+        {% if pending_borrows %}
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Book</th><th>Borrower</th><th>Requested</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for br in pending_borrows %}
+              <tr>
+                <td><strong>{{ br.book.title }}</strong></td>
+                <td>{{ br.borrower.full_name }} ({{ br.borrower.email }})</td>
+                <td>{{ br.request_date.strftime('%Y-%m-%d') }}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <form method="POST" action="{{ url_for('borrowing.review_borrow', borrow_id=br.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="approve">
+                      <button type="submit" class="btn btn-sm btn-emerald">{{ t('btn_approve') }}</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('borrowing.review_borrow', borrow_id=br.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="reject">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{{ t('btn_reject') }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No pending borrow requests.</p>
+        {% endif %}
+      </div>
+
+      <!-- Pending Returns -->
+      <div class="tab-pane fade" id="tab-returns">
+        {% if pending_returns %}
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Book</th><th>Borrower</th><th>Overdue</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for r in pending_returns %}
+              <tr>
+                <td><strong>{{ r.book.title }}</strong></td>
+                <td>{{ r.borrower.full_name }}</td>
+                <td>{% if r.is_overdue %}<span class="text-danger fw-bold">{{ r.overdue_days }} days</span>{% else %}On time{% endif %}</td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <form method="POST" action="{{ url_for('borrowing.approve_return', return_id=r.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="approve">
+                      <button type="submit" class="btn btn-sm btn-emerald">{{ t('btn_approve') }}</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('borrowing.approve_return', return_id=r.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <input type="hidden" name="decision" value="reject">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{{ t('btn_reject') }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No pending return confirmations.</p>
+        {% endif %}
+      </div>
+
+      <!-- Exchanges -->
+      <div class="tab-pane fade" id="tab-exchanges">
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Requested Book</th><th>Offered Book</th><th>Requester</th><th>Owner</th><th>Status</th></tr></thead>
+            <tbody>
+              {% for ex in all_exchanges %}
+              <tr>
+                <td class="fw-semibold">{{ ex.requested_book.title }}</td>
+                <td>{{ ex.offered_book_title }}</td>
+                <td>{{ ex.requester.full_name }}</td>
+                <td>{{ ex.owner.full_name }}</td>
+                <td><span class="badge rounded-pill status-{{ ex.status }}">{{ t('status_' ~ ex.status) }}</span></td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- Books Management -->
+      <div class="tab-pane fade" id="tab-books">
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Title</th><th>Author</th><th>Category</th><th>Copies</th><th>Status</th><th>Actions</th></tr></thead>
+            <tbody>
+              {% for b in all_books %}
+              <tr>
+                <td><a href="{{ url_for('books.detail', book_id=b.id) }}" class="fw-bold">{{ b.title }}</a></td>
+                <td>{{ b.author }}</td>
+                <td>{{ b.category.name }}</td>
+                <td>{{ b.available_copies }} / {{ b.total_copies }}</td>
+                <td><span class="badge rounded-pill status-{{ b.availability_status }}">{{ t('status_' ~ b.availability_status) }}</span></td>
+                <td>
+                  <div class="d-flex gap-1">
+                    <a href="{{ url_for('books.edit_book', book_id=b.id) }}" class="btn btn-sm btn-outline-emerald">{{ t('btn_edit') }}</a>
+                    <form method="POST" action="{{ url_for('books.delete_book', book_id=b.id) }}" onsubmit="return confirm('Delete this book?');">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-outline-danger">{{ t('btn_delete') }}</button>
+                    </form>
+                  </div>
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+
+      <!-- User Management -->
+      <div class="tab-pane fade" id="tab-users">
+        <div class="table-responsive">
+          <table class="table align-middle small">
+            <thead><tr><th>Name</th><th>Email</th><th>Role</th><th>Status</th>{% if current_user.role == 'admin' %}<th>Manage</th>{% endif %}</tr></thead>
+            <tbody>
+              {% for u in all_users %}
+              <tr>
+                <td class="fw-bold">{{ u.full_name }}</td>
+                <td>{{ u.email }}</td>
+                <td><span class="badge bg-success bg-opacity-10 text-success">{{ u.role|capitalize }}</span></td>
+                <td>{% if u.is_active_account %}<span class="text-success fw-semibold">Active</span>{% else %}<span class="text-danger">Inactive</span>{% endif %}</td>
+                {% if current_user.role == 'admin' %}
+                <td>
+                  <div class="d-flex gap-2 align-items-center">
+                    <form method="POST" action="{{ url_for('dashboard.update_user_role', user_id=u.id) }}" class="d-flex gap-1">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <select name="role" class="form-select form-select-sm" style="width: 115px;">
+                        <option value="member" {% if u.role == 'member' %}selected{% endif %}>Member</option>
+                        <option value="librarian" {% if u.role == 'librarian' %}selected{% endif %}>Librarian</option>
+                        <option value="admin" {% if u.role == 'admin' %}selected{% endif %}>Admin</option>
+                      </select>
+                      <button type="submit" class="btn btn-sm btn-outline-emerald">Set</button>
+                    </form>
+                    <form method="POST" action="{{ url_for('dashboard.toggle_user_status', user_id=u.id) }}">
+                      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                      <button type="submit" class="btn btn-sm btn-outline-secondary">
+                        {% if u.is_active_account %}Deactivate{% else %}Activate{% endif %}
+                      </button>
+                    </form>
+                  </div>
+                </td>
+                {% endif %}
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
+
+{% block extra_scripts %}
+<script src="https://cdn.jsdelivr.net/npm/chart.js@4.4.1/dist/chart.umd.min.js"></script>
+<script>
+  const chartData = {{ chart_data|tojson }};
+  new Chart(document.getElementById("categoryChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.category_labels,
+      datasets: [{
+        label: "Books",
+        data: chartData.category_counts,
+        backgroundColor: "#166534",
+        borderRadius: 6
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+
+  new Chart(document.getElementById("statusChart"), {
+    type: "doughnut",
+    data: {
+      labels: chartData.status_labels,
+      datasets: [{
+        data: chartData.status_counts,
+        backgroundColor: ["#16a34a", "#dc2626", "#4f46e5", "#d97706"]
+      }]
+    },
+    options: { plugins: { legend: { position: "bottom" } } }
+  });
+
+  new Chart(document.getElementById("workflowChart"), {
+    type: "bar",
+    data: {
+      labels: chartData.workflow_labels,
+      datasets: [{
+        label: "Records",
+        data: chartData.workflow_counts,
+        backgroundColor: ["#c9a227", "#15803d", "#0f766e", "#1e3a8a"],
+        borderRadius: 6
+      }]
+    },
+    options: { plugins: { legend: { display: false } }, scales: { y: { beginAtZero: true, ticks: { precision: 0 } } } }
+  });
+</script>
+{% endblock %}

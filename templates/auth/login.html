@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}{{ t('auth_login_title') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row justify-content-center">
+    <div class="col-md-6 col-lg-5 reveal-up">
+      <div class="library-card p-4 p-md-5">
+        <div class="text-center mb-4">
+          <div class="category-icon-box mx-auto mb-3" style="background: linear-gradient(135deg, var(--emerald-800), var(--emerald-950));">
+            <i class="fa-solid fa-right-to-bracket text-warning"></i>
+          </div>
+          <h2 class="h3 mb-1">{{ t('auth_login_title') }}</h2>
+          <p class="small text-muted">{{ t('project_title') }}</p>
+        </div>
+
+        <form method="POST" action="{{ url_for('auth.login') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <div class="mb-3">
+            <label class="form-label fw-semibold small">{{ t('auth_email') }} / {{ t('auth_username') }}</label>
+            <input type="text" name="identifier" class="form-control" required autofocus placeholder="you@library.org">
+          </div>
+          <div class="mb-3">
+            <div class="d-flex justify-content-between align-items-center">
+              <label class="form-label fw-semibold small">{{ t('auth_password') }}</label>
+              <a href="{{ url_for('auth.forgot_password') }}" class="small">{{ t('auth_forgot_link') }}</a>
+            </div>
+            <input type="password" name="password" class="form-control" required placeholder="••••••••">
+          </div>
+          <div class="form-check mb-4">
+            <input class="form-check-input" type="checkbox" name="remember" id="rememberMe">
+            <label class="form-check-label small" for="rememberMe">Keep me signed in</label>
+          </div>
+          <button type="submit" class="btn btn-emerald btn-animated w-100 py-2">{{ t('nav_login') }}</button>
+        </form>
+
+        <div class="mt-4 p-3 rounded" style="background: var(--cream-100); border: 1px dashed var(--gold-500);">
+          <div class="small fw-bold text-success mb-1"><i class="fa-solid fa-key me-1"></i>Demo Accounts</div>
+          <div class="small text-muted">
+            <div><strong>Admin:</strong> <code>admin@library.org</code> / <code>Admin@123</code></div>
+            <div><strong>Librarian:</strong> <code>librarian@library.org</code> / <code>Librarian@123</code></div>
+            <div><strong>Member:</strong> <code>ananya@library.org</code> / <code>Member@123</code></div>
+          </div>
+        </div>
+
+        <p class="text-center small text-muted mt-4 mb-0">
+          Don't have an account? <a href="{{ url_for('auth.register') }}" class="fw-semibold">{{ t('nav_register') }}</a>
+        </p>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

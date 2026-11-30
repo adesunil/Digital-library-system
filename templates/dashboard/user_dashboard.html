@@ -1,0 +1,181 @@
+{% extends "base.html" %}
+{% block title %}{{ t('dash_user_title') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="d-flex flex-column flex-md-row justify-content-between align-items-md-center gap-3 mb-4 reveal-up">
+    <div>
+      <span class="text-uppercase small fw-bold text-success">Welcome, {{ current_user.full_name }}</span>
+      <h2 class="mb-0">{{ t('dash_user_title') }}</h2>
+    </div>
+    <div class="d-flex gap-2">
+      <a href="{{ url_for('books.catalog') }}" class="btn btn-emerald btn-sm">{{ t('btn_explore_books') }}</a>
+      <a href="{{ url_for('donations.donate') }}" class="btn btn-gold btn-sm">{{ t('btn_donate_book') }}</a>
+    </div>
+  </div>
+
+  <!-- Stats Cards -->
+  <div class="row g-3 mb-4">
+    <div class="col-6 col-md-4 col-lg reveal-up">
+      <div class="stat-card">
+        <div class="small text-muted fw-semibold">{{ t('dash_total_donated') }}</div>
+        <div class="stat-number" data-counter="{{ stats.total_donated }}">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg reveal-up">
+      <div class="stat-card">
+        <div class="small text-muted fw-semibold">{{ t('dash_currently_borrowed') }}</div>
+        <div class="stat-number" data-counter="{{ stats.currently_borrowed }}">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-4 col-lg reveal-up">
+      <div class="stat-card">
+        <div class="small text-muted fw-semibold">{{ t('dash_returned_books') }}</div>
+        <div class="stat-number" data-counter="{{ stats.returned_books }}">0</div>
+      </div>
+    </div>
+    <div class="col-6 col-md-6 col-lg reveal-up">
+      <div class="stat-card">
+        <div class="small text-muted fw-semibold">{{ t('dash_pending_requests') }}</div>
+        <div class="stat-number" data-counter="{{ stats.pending_requests }}">0</div>
+      </div>
+    </div>
+    <div class="col-12 col-md-6 col-lg reveal-up">
+      <div class="stat-card">
+        <div class="small text-muted fw-semibold">{{ t('dash_exchange_requests') }}</div>
+        <div class="stat-number" data-counter="{{ stats.exchange_requests }}">0</div>
+      </div>
+    </div>
+  </div>
+
+  <div class="row g-4">
+    <!-- Currently Borrowed Books -->
+    <div class="col-lg-7 reveal-up">
+      <div class="library-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="fa-solid fa-book-open-reader me-2 text-success"></i>{{ t('dash_currently_borrowed') }}</h5>
+          <a href="{{ url_for('borrowing.history') }}" class="small fw-semibold">Full History &rarr;</a>
+        </div>
+        {% if current_borrows %}
+        <div class="table-responsive">
+          <table class="table align-middle mb-0 small">
+            <thead class="table-light">
+              <tr>
+                <th>Book</th>
+                <th>Due Date</th>
+                <th>Status</th>
+                <th>Action</th>
+              </tr>
+            </thead>
+            <tbody>
+              {% for br in current_borrows %}
+              <tr>
+                <td class="fw-bold"><a href="{{ url_for('books.detail', book_id=br.book.id) }}">{{ br.book.title }}</a></td>
+                <td class="{% if br.is_overdue %}text-danger fw-bold{% endif %}">
+                  {{ br.due_date.strftime('%Y-%m-%d') if br.due_date else '—' }}
+                </td>
+                <td><span class="badge rounded-pill status-{{ br.status }}">{{ t('status_' ~ br.status) }}</span></td>
+                <td>
+                  {% if not br.return_record %}
+                  <form method="POST" action="{{ url_for('borrowing.request_return', borrow_id=br.id) }}">
+                    <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                    <button type="submit" class="btn btn-sm btn-gold">{{ t('btn_request_return') }}</button>
+                  </form>
+                  {% else %}
+                  <span class="text-muted">Return {{ br.return_record.status }}</span>
+                  {% endif %}
+                </td>
+              </tr>
+              {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">You have no books currently borrowed.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Recent Activities -->
+    <div class="col-lg-5 reveal-up">
+      <div class="library-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="fa-solid fa-bell me-2 text-warning"></i>{{ t('dash_recent_activity') }}</h5>
+          <a href="{{ url_for('main.notifications') }}" class="small fw-semibold">View All &rarr;</a>
+        </div>
+        {% if recent_notifications %}
+        <div class="d-flex flex-column gap-2">
+          {% for n in recent_notifications %}
+          <div class="p-2 px-3 rounded bg-light small">
+            <div class="fw-bold">{{ n.title }}</div>
+            <div class="text-muted">{{ n.message }}</div>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No recent activity yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Exchange Requests -->
+    <div class="col-lg-6 reveal-up">
+      <div class="library-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="fa-solid fa-arrows-rotate me-2 text-success"></i>{{ t('dash_exchange_requests') }}</h5>
+          <a href="{{ url_for('exchange.requests_list') }}" class="small fw-semibold">Manage &rarr;</a>
+        </div>
+        {% if incoming_exchanges or outgoing_exchanges %}
+        <div class="d-flex flex-column gap-2 small">
+          {% for ex in incoming_exchanges %}
+          <div class="p-2 px-3 rounded border d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge bg-success bg-opacity-10 text-success me-1">Incoming</span>
+              <strong>{{ ex.requested_book.title }}</strong> &larr; {{ ex.offered_book_title }}
+            </div>
+            <span class="badge rounded-pill status-{{ ex.status }}">{{ t('status_' ~ ex.status) }}</span>
+          </div>
+          {% endfor %}
+          {% for ex in outgoing_exchanges %}
+          <div class="p-2 px-3 rounded border d-flex justify-content-between align-items-center">
+            <div>
+              <span class="badge bg-warning text-dark me-1">Sent</span>
+              <strong>{{ ex.requested_book.title }}</strong> &rarr; {{ ex.offered_book_title }}
+            </div>
+            <span class="badge rounded-pill status-{{ ex.status }}">{{ t('status_' ~ ex.status) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">No exchange requests yet.</p>
+        {% endif %}
+      </div>
+    </div>
+
+    <!-- Personal Book Collection -->
+    <div class="col-lg-6 reveal-up">
+      <div class="library-card p-4 h-100">
+        <div class="d-flex justify-content-between align-items-center mb-3">
+          <h5 class="mb-0"><i class="fa-solid fa-bookmark me-2 text-warning"></i>{{ t('dash_personal_collection') }}</h5>
+          <a href="{{ url_for('exchange.list_exchange') }}" class="small fw-semibold">Exchange Hub &rarr;</a>
+        </div>
+        {% if personal_books %}
+        <div class="d-flex flex-column gap-2 small">
+          {% for pb in personal_books[:6] %}
+          <div class="p-2 px-3 rounded bg-light d-flex justify-content-between align-items-center">
+            <div>
+              <a href="{{ url_for('books.detail', book_id=pb.id) }}" class="fw-bold">{{ pb.title }}</a>
+              <span class="text-muted">by {{ pb.author }}</span>
+            </div>
+            <span class="badge rounded-pill status-{{ pb.availability_status }}">{{ t('status_' ~ pb.availability_status) }}</span>
+          </div>
+          {% endfor %}
+        </div>
+        {% else %}
+        <p class="text-muted small mb-0">Books you donate or list for exchange will appear here.</p>
+        {% endif %}
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}

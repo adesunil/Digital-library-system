@@ -1,0 +1,273 @@
+{% extends "base.html" %}
+{% block title %}{{ t('project_title') }}{% endblock %}
+
+{% block content %}
+<!-- Hero Section -->
+<section class="hero-section">
+  <div class="container position-relative">
+    <div class="row align-items-center g-4">
+      <div class="col-lg-7">
+        <div class="hero-badge mb-3">
+          <i class="fa-solid fa-sparkles"></i>
+          <span>{{ t('project_title') }}</span>
+        </div>
+        <h1 class="display-5 fw-bold mb-3">{{ t('hero_welcome') }}</h1>
+        <p class="lead text-white-50 mb-4" style="max-width: 620px;">
+          {{ t('hero_subtitle') }}
+        </p>
+
+        <!-- Search Books Section -->
+        <form action="{{ url_for('books.catalog') }}" method="GET" class="hero-search-box d-flex gap-2 mb-4">
+          <div class="input-group">
+            <span class="input-group-text bg-transparent border-0 text-success">
+              <i class="fa-solid fa-magnifying-glass"></i>
+            </span>
+            <input type="text" name="q" class="form-control border-0 shadow-none" placeholder="{{ t('search_placeholder') }}" aria-label="Search books">
+          </div>
+          <button type="submit" class="btn btn-emerald btn-animated px-4 flex-shrink-0">
+            {{ t('btn_search') }}
+          </button>
+        </form>
+
+        <!-- Primary CTAs -->
+        <div class="d-flex flex-wrap gap-3">
+          <a href="{{ url_for('books.catalog') }}" class="btn btn-gold btn-animated px-4 py-2">
+            <i class="fa-solid fa-compass me-2"></i>{{ t('btn_explore_books') }}
+          </a>
+          <a href="{{ url_for('donations.donate') }}" class="btn btn-outline-light px-4 py-2 fw-semibold" style="border-radius: 0.65rem;">
+            <i class="fa-solid fa-hand-holding-heart me-2"></i>{{ t('btn_donate_book') }}
+          </a>
+        </div>
+      </div>
+
+      <!-- Floating Book Illustrations -->
+      <div class="col-lg-5">
+        <div class="hero-floating-stage">
+          {% if featured_books|length > 0 %}
+            <div class="floating-book-card primary text-center">
+              <img src="{{ url_for('static', filename=featured_books[0].cover_image) }}" alt="{{ featured_books[0].title }}" class="img-fluid rounded shadow">
+              <div class="small fw-semibold text-white mt-2 text-truncate">{{ featured_books[0].title }}</div>
+            </div>
+          {% endif %}
+          {% if featured_books|length > 1 %}
+            <div class="floating-book-card secondary text-center">
+              <img src="{{ url_for('static', filename=featured_books[1].cover_image) }}" alt="{{ featured_books[1].title }}" class="img-fluid rounded shadow">
+            </div>
+          {% endif %}
+          {% if featured_books|length > 2 %}
+            <div class="floating-book-card tertiary text-center">
+              <img src="{{ url_for('static', filename=featured_books[2].cover_image) }}" alt="{{ featured_books[2].title }}" class="img-fluid rounded shadow">
+            </div>
+          {% endif %}
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Library Statistics -->
+<section class="py-5" style="margin-top: -2.2rem; position: relative; z-index: 4;">
+  <div class="container">
+    <div class="row g-3">
+      <div class="col-6 col-lg-3 reveal-up">
+        <div class="stat-card">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-semibold">{{ t('stat_total_books') }}</span>
+            <i class="fa-solid fa-books text-success fs-5"></i>
+          </div>
+          <div class="stat-number" data-counter="{{ stats.total_books }}">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3 reveal-up">
+        <div class="stat-card">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-semibold">{{ t('stat_members') }}</span>
+            <i class="fa-solid fa-users text-success fs-5"></i>
+          </div>
+          <div class="stat-number" data-counter="{{ stats.total_members }}">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3 reveal-up">
+        <div class="stat-card">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-semibold">{{ t('stat_donations') }}</span>
+            <i class="fa-solid fa-hand-holding-heart text-warning fs-5"></i>
+          </div>
+          <div class="stat-number" data-counter="{{ stats.total_donations }}">0</div>
+        </div>
+      </div>
+      <div class="col-6 col-lg-3 reveal-up">
+        <div class="stat-card">
+          <div class="d-flex justify-content-between align-items-center mb-1">
+            <span class="text-muted small fw-semibold">{{ t('stat_exchanges') }}</span>
+            <i class="fa-solid fa-arrows-rotate text-success fs-5"></i>
+          </div>
+          <div class="stat-number" data-counter="{{ stats.active_exchanges }}">0</div>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+
+<!-- Browse Categories -->
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 reveal-up">
+      <div>
+        <span class="text-uppercase small fw-bold text-success">Collections</span>
+        <h2 class="mb-0">{{ t('sec_categories') }}</h2>
+      </div>
+      <a href="{{ url_for('books.catalog') }}" class="btn btn-sm btn-outline-emerald">{{ t('btn_explore_books') }} &rarr;</a>
+    </div>
+    <div class="row g-3">
+      {% for cat in categories %}
+      <div class="col-6 col-md-4 col-lg-3 reveal-up">
+        <a href="{{ url_for('books.catalog', category=cat.slug) }}" class="category-pill-card text-decoration-none">
+          <span class="category-icon-box" style="background: {{ cat.color }};">
+            <i class="fa-solid {{ cat.icon }}"></i>
+          </span>
+          <div>
+            <div class="fw-bold text-dark small">{{ cat.name }}</div>
+            <div class="text-muted" style="font-size: 0.75rem;">{{ cat.books.count() }} books</div>
+          </div>
+        </a>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Featured Books -->
+<section class="py-5">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 reveal-up">
+      <div>
+        <span class="text-uppercase small fw-bold text-warning">Curated Highlights</span>
+        <h2 class="mb-0">{{ t('sec_featured') }}</h2>
+      </div>
+    </div>
+    <div class="row g-4">
+      {% for book in featured_books %}
+      <div class="col-sm-6 col-lg-3 reveal-up">
+        <div class="book-card-3d">
+          <div class="book-cover-wrap">
+            <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="book-cover-img">
+            <span class="book-status-pill status-{{ book.availability_status }}">
+              {{ t('status_' ~ book.availability_status) }}
+            </span>
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <span class="badge bg-success bg-opacity-10 text-success align-self-start mb-2">{{ book.category.name }}</span>
+            <h6 class="fw-bold mb-1 text-truncate">{{ book.title }}</h6>
+            <p class="small text-muted mb-2">{{ book.author }}</p>
+            <div class="mt-auto pt-2 d-flex justify-content-between align-items-center border-top">
+              <span class="small text-muted">{{ book.language }}</span>
+              <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-sm btn-emerald">{{ t('btn_view_details') }}</a>
+            </div>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Recently Added Books -->
+<section class="py-4">
+  <div class="container">
+    <div class="d-flex justify-content-between align-items-end mb-4 reveal-up">
+      <div>
+        <span class="text-uppercase small fw-bold text-success">Fresh Arrivals</span>
+        <h2 class="mb-0">{{ t('sec_recent') }}</h2>
+      </div>
+      <a href="{{ url_for('books.catalog') }}" class="btn btn-sm btn-outline-emerald">{{ t('btn_explore_books') }} &rarr;</a>
+    </div>
+    <div class="row g-4">
+      {% for book in recent_books %}
+      <div class="col-sm-6 col-md-4 col-lg-3 reveal-up">
+        <div class="book-card-3d">
+          <div class="book-cover-wrap">
+            <img src="{{ url_for('static', filename=book.cover_image) }}" alt="{{ book.title }}" class="book-cover-img">
+            <span class="book-status-pill status-{{ book.availability_status }}">
+              {{ t('status_' ~ book.availability_status) }}
+            </span>
+          </div>
+          <div class="p-3 d-flex flex-column flex-grow-1">
+            <div class="d-flex justify-content-between align-items-center mb-1">
+              <span class="small text-success fw-semibold">{{ book.category.name }}</span>
+              {% if book.is_for_exchange %}
+              <span class="badge bg-warning text-dark" style="font-size: 0.68rem;">Exchange</span>
+              {% endif %}
+            </div>
+            <h6 class="fw-bold mb-1 text-truncate">{{ book.title }}</h6>
+            <p class="small text-muted mb-3">{{ book.author }}</p>
+            <a href="{{ url_for('books.detail', book_id=book.id) }}" class="btn btn-sm btn-outline-emerald mt-auto w-100">{{ t('btn_view_details') }}</a>
+          </div>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- How the Library Works -->
+<section class="py-5 mt-3" style="background: var(--cream-200);">
+  <div class="container">
+    <div class="text-center mb-5 reveal-up">
+      <span class="text-uppercase small fw-bold text-success">Simple Process</span>
+      <h2>{{ t('sec_how_it_works') }}</h2>
+    </div>
+    <div class="row g-4">
+      {% set steps = [
+        ('fa-user-plus', t('how_step_1_title'), t('how_step_1_desc')),
+        ('fa-book-reader', t('how_step_2_title'), t('how_step_2_desc')),
+        ('fa-hand-holding-heart', t('how_step_3_title'), t('how_step_3_desc')),
+        ('fa-rotate-left', t('how_step_4_title'), t('how_step_4_desc'))
+      ] %}
+      {% for icon, stitle, sdesc in steps %}
+      <div class="col-md-6 col-lg-3 reveal-up">
+        <div class="library-card p-4 h-100 text-center">
+          <div class="category-icon-box mx-auto mb-3" style="background: linear-gradient(135deg, var(--emerald-800), var(--emerald-900)); width: 58px; height: 58px;">
+            <i class="fa-solid {{ icon }}"></i>
+          </div>
+          <h5 class="fw-bold mb-2">{{ stitle }}</h5>
+          <p class="small text-muted mb-0">{{ sdesc }}</p>
+        </div>
+      </div>
+      {% endfor %}
+    </div>
+  </div>
+</section>
+
+<!-- Donation & Exchange Information -->
+<section class="py-5">
+  <div class="container">
+    <div class="row g-4 align-items-stretch">
+      <div class="col-lg-6 reveal-up">
+        <div class="library-card p-4 p-md-5 h-100 d-flex flex-column" style="background: linear-gradient(135deg, var(--emerald-900), var(--emerald-950)); color: var(--cream-100);">
+          <span class="badge bg-warning text-dark align-self-start mb-3">Community Impact</span>
+          <h3 class="text-white mb-3">{{ t('nav_donate') }}</h3>
+          <p class="text-white-50 mb-4">
+            Have textbooks, storybooks, or reference guides sitting on your shelf? Donate them to local schools and community readers. Librarians verify every donation and publish it directly to the public catalog.
+          </p>
+          <a href="{{ url_for('donations.donate') }}" class="btn btn-gold btn-animated align-self-start mt-auto">
+            <i class="fa-solid fa-gift me-2"></i>{{ t('btn_donate_book') }}
+          </a>
+        </div>
+      </div>
+      <div class="col-lg-6 reveal-up">
+        <div class="library-card p-4 p-md-5 h-100 d-flex flex-column">
+          <span class="badge bg-success bg-opacity-10 text-success align-self-start mb-3">Peer-to-Peer</span>
+          <h3 class="mb-3">{{ t('sec_donation_exchange') }}</h3>
+          <p class="text-muted mb-4">
+            List your personal books for community exchange, browse books offered by fellow students and neighbors, send swap requests, and track exchange approvals with instant notifications.
+          </p>
+          <a href="{{ url_for('exchange.list_exchange') }}" class="btn btn-emerald btn-animated align-self-start mt-auto">
+            <i class="fa-solid fa-arrows-rotate me-2"></i>{{ t('nav_exchange') }}
+          </a>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}

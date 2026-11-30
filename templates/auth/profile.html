@@ -1,0 +1,82 @@
+{% extends "base.html" %}
+{% block title %}{{ t('nav_profile') }} - {{ t('short_title') }}{% endblock %}
+
+{% block content %}
+<div class="container py-5">
+  <div class="row g-4">
+    <div class="col-lg-4 reveal-up">
+      <div class="library-card p-4 text-center">
+        <div class="category-icon-box mx-auto mb-3" style="width: 76px; height: 76px; font-size: 2rem; background: linear-gradient(135deg, var(--emerald-800), var(--emerald-950));">
+          <i class="fa-solid fa-user text-warning"></i>
+        </div>
+        <h4 class="mb-1">{{ current_user.full_name }}</h4>
+        <div class="text-muted small mb-2">@{{ current_user.username }} &bull; {{ current_user.email }}</div>
+        <span class="badge bg-success bg-opacity-10 text-success px-3 py-2">{{ current_user.role|capitalize }}</span>
+        {% if current_user.institution %}
+        <div class="small text-muted mt-3"><i class="fa-solid fa-school me-1 text-success"></i>{{ current_user.institution }}</div>
+        {% endif %}
+      </div>
+    </div>
+
+    <div class="col-lg-8 reveal-up">
+      <div class="library-card p-4 mb-4">
+        <h5 class="mb-3"><i class="fa-solid fa-id-card me-2 text-success"></i>Profile Information</h5>
+        <form method="POST" action="{{ url_for('auth.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="update_profile">
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ t('auth_full_name') }}</label>
+              <input type="text" name="full_name" class="form-control" value="{{ current_user.full_name }}" required>
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">Phone</label>
+              <input type="text" name="phone" class="form-control" value="{{ current_user.phone }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">School / Community Institution</label>
+              <input type="text" name="institution" class="form-control" value="{{ current_user.institution }}">
+            </div>
+            <div class="col-md-6">
+              <label class="form-label small fw-semibold">{{ t('lang_label') }}</label>
+              <select name="preferred_language" class="form-select">
+                <option value="en" {% if current_user.preferred_language == 'en' %}selected{% endif %}>English</option>
+                <option value="kn" {% if current_user.preferred_language == 'kn' %}selected{% endif %}>ಕನ್ನಡ (Kannada)</option>
+                <option value="hi" {% if current_user.preferred_language == 'hi' %}selected{% endif %}>हिन्दी (Hindi)</option>
+              </select>
+            </div>
+            <div class="col-12">
+              <label class="form-label small fw-semibold">Bio / Reading Interests</label>
+              <textarea name="bio" class="form-control" rows="3">{{ current_user.bio }}</textarea>
+            </div>
+          </div>
+          <button type="submit" class="btn btn-emerald btn-animated mt-3">{{ t('btn_save') }}</button>
+        </form>
+      </div>
+
+      <div class="library-card p-4">
+        <h5 class="mb-3"><i class="fa-solid fa-lock me-2 text-warning"></i>Change Password</h5>
+        <form method="POST" action="{{ url_for('auth.profile') }}">
+          <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+          <input type="hidden" name="action" value="change_password">
+          <div class="row g-3">
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">Current Password</label>
+              <input type="password" name="current_password" class="form-control" required>
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">New Password</label>
+              <input type="password" name="new_password" class="form-control" required minlength="6">
+            </div>
+            <div class="col-md-4">
+              <label class="form-label small fw-semibold">{{ t('auth_confirm_password') }}</label>
+              <input type="password" name="confirm_password" class="form-control" required minlength="6">
+            </div>
+          </div>
+          <button type="submit" class="btn btn-outline-emerald mt-3">Update Password</button>
+        </form>
+      </div>
+    </div>
+  </div>
+</div>
+{% endblock %}
